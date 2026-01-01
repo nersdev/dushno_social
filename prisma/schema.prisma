@@ -1,0 +1,109 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+
+model User {
+  id Int @id @default(autoincrement())
+  nick String
+  email String
+  passHash String
+  hashRt String?
+  avatar String?
+  desc String?
+
+  chatAuthor Chat[] @relation("ChatAuthor")
+  chatFriend Chat[] @relation("ChatFriend") 
+
+  subscribers Sub[] @relation("BloggerUser")
+  subscriptions Sub[] @relation("SubscriberUser")
+
+  likes Like[]
+  reposts Repost[]
+  comments Comment[]
+  posts Post[]
+
+  messFriend Message[] @relation("messFriend")
+  messAuthor Message[] @relation("messAuthor")
+}
+
+model Post {
+  id Int @id @default(autoincrement())
+  text String
+  author User @relation(fields: [authorId], references: [id])
+  authorId Int 
+  img String?
+
+  likes Like[]
+  reposts Repost[]
+  comments Comment[]
+}
+
+model Like {
+  id Int @id @default(autoincrement())
+  author User @relation(fields: [authorId], references: [id])
+  post Post @relation(fields: [postId], references: [id])
+  authorId Int 
+  postId Int
+  @@unique([postId, authorId])
+}
+
+model Repost {
+  id Int @id @default(autoincrement())
+  author User @relation(fields: [authorId], references: [id])
+  post Post @relation(fields: [postId], references: [id])
+  authorId Int 
+  postId Int
+  @@unique([postId, authorId])
+}
+
+model Comment {
+  id Int @id @default(autoincrement())
+  author User @relation(fields: [authorId], references: [id])
+  post Post @relation(fields: [postId], references: [id])
+  authorId Int 
+  postId Int
+  text String
+}
+
+model Chat {
+  id Int @id @default(autoincrement())
+  author User @relation("ChatAuthor",fields: [authorId], references: [id])
+  friend User @relation("ChatFriend", fields: [friendId], references: [id])
+  authorId Int
+  friendId Int
+
+  messages Message[]
+
+  @@unique([authorId, friendId]) 
+}
+
+model Message {
+  id Int @id @default(autoincrement())
+  chat Chat @relation(fields: [chatId], references: [id])
+  chatId Int 
+  author User @relation("messAuthor", fields: [authorId], references: [id])
+  authorId Int
+  text String 
+  friend User @relation("messFriend",fields: [friendId],references: [id])
+  friendId Int
+}
+
+model Sub {
+  id          Int  @id @default(autoincrement())
+  subscriber    User @relation("SubscriberUser", fields: [subscriberId], references: [id])
+  subscriberId  Int 
+  blogger       User @relation("BloggerUser", fields: [bloggerId], references: [id])
+  bloggerId     Int
+}
