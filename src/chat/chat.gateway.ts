@@ -26,9 +26,8 @@ export class ChatGateway implements OnGatewayConnection {
     console.log('Пришел запрос createChat:', createChatDto);
     console.log('Тип friendId:', typeof createChatDto.friendId);
     let chat = await this.chatService.create(createChatDto);
-    let data = JSON.stringify(chat)
-    this.server.to(`user_${createChatDto.friendId}`).emit('new_chat',data)
-    this.server.to(`user_${createChatDto.authorId}`).emit('new_chat',data)
+    this.server.to(`user_${createChatDto.friendId}`).emit('new_chat',chat)
+    this.server.to(`user_${createChatDto.authorId}`).emit('new_chat',chat)
   }
 
   @SubscribeMessage('findAllChat')
