@@ -7,7 +7,6 @@ import { UpdateMessageDto } from './dto/update-message.dto';
 export class MessagesService {
   constructor(private prisma: PrismaService) {}
 
-  // 1. Создание сообщения
   async create(dto: CreateMessageDto) {
     return await this.prisma.message.create({
       data: {
@@ -16,8 +15,6 @@ export class MessagesService {
         authorId: dto.authorId,
         friendId: dto.friendId
       },
-      // include — это критически важно
-      // Мы сразу подтягиваем автора, чтобы на фронте отобразить его ник и аватарку
       include: {
         author: {
           select: {
@@ -31,7 +28,6 @@ export class MessagesService {
     });
   }
 
-  // 2. Получение всех сообщений конкретного чата
   async findAllByChat(chatId: number) {
     return await this.prisma.message.findMany({
       where: { chatId },

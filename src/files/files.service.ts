@@ -9,7 +9,6 @@ export class FilesService {
   private readonly bucketName: string;
 
   constructor(private readonly configService: ConfigService) {
-    // Инициализация S3 один раз при старте
     this.bucketName = this.configService.getOrThrow('AWS_BUCKET_NAME');
     this.s3Client = new S3Client({
       region: 'eu-north-1',
@@ -21,40 +20,37 @@ export class FilesService {
   }
 
   /**
-   * Универсальный метод загрузки
    * @param file - файл из Multer
    * @param folder - папка на S3 (напр. 'avatars', 'chat')
    * @returns ключ файла (key) и публичную ссылку (url)
    */
-  async uploadFile(file: Express.Multer.File, folder: string = 'general') {
-    // 1. Сначала проверка!
-    if (!file) return null; 
+async uploadFile(file: Express.Multer.File, folder: string = 'general') {
+  if (!file) return null; 
+  const safeName = file.originalname
+    .replace(/[^a-zA-Z0-9.\-_]/g, '_'); // Заменяем всё "плохое" на подчеркивание
+  const fileName = `${folder}/${uuidv4()}-${safeName}`;
 
-    const fileName = `${folder}/${uuidv4()}-${file.originalname}`;
+  try {
+    await this.s3Client.send(
+      new PutObjectCommand({
+        Bucket: this.bucketName,
+        Key: fileName, // Ключ в S3 будет без решеток
+        Body: file.buffer,
+        ContentType: file.mimetype,
+      }),
+    );
 
-    try {
-      await this.s3Client.send(
-        new PutObjectCommand({
-          Bucket: this.bucketName,
-          Key: fileName,
-          Body: file.buffer,
-          ContentType: file.mimetype,
-        }),
-      );
-
-      return {
-        key: fileName,
-        // Для региона eu-north-1 лучше указывать регион в URL, чтобы избежать 301 Redirect
-        url: `https://${this.bucketName}.s3.eu-north-1.amazonaws.com/${fileName}`,
-      };
-    } catch (e) {
-      console.error(e);
-      throw new InternalServerErrorException('Ошибка S3');
-    }
+    return {
+      key: fileName,
+      url: `https://${this.bucketName}.s3.eu-north-1.amazonaws.com/${fileName}`,
+    };
+  } catch (e) {
+    console.error(e);
+    throw new InternalServerErrorException('Ошибка S3');
+  }
 }
 
   /**
-   * Удаление файла (если юзер сменил аватарку, старую надо удалить)
    * @param key - ключ файла (напр. "avatars/uuid-file.jpg")
    */
   async deleteFile(key: string) {
@@ -69,7 +65,6 @@ export class FilesService {
       );
     } catch (e) {
       console.error('Ошибка удаления файла:', e);
-      // Не выкидываем ошибку, чтобы не ломать основной процесс (например, удаление юзера)
-    }
+    } 
   }
 }

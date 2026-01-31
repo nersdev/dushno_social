@@ -7,8 +7,6 @@ export class ChatService {
   constructor(private prisma: PrismaService) {}
 
   async create(dto: CreateChatDto) {
-    // 1. Сначала ищем: может такой чат уже есть?
-    // Проверяем в обе стороны (Я -> Друг ИЛИ Друг -> Я)
     const existingChat = await this.prisma.chat.findFirst({
       where: {
         OR: [
@@ -18,16 +16,15 @@ export class ChatService {
       },
       include: {
         messages: true,
-        author: true, // ВАЖНО для отображения аватарок и ников
-        friend: true, // ВАЖНО
+        author: true, 
+        friend: true, 
       },
     });
 
     if (existingChat) {
-      return existingChat; // Если есть — возвращаем его, не создаем новый
+      return existingChat; 
     }
 
-    // 2. Если нет — создаем новый
     return await this.prisma.chat.create({
       data: {
         authorId: dto.authorId,

@@ -20,7 +20,7 @@ export class PostController {
     return await this.postService.create(dto,user['sub'],file)
   }
 
-  @Get("get")
+  @Get("get") 
   async get(){
     return await this.postService.getAll()
   }

@@ -1,0 +1,12 @@
+{
+  "expo": {
+    "extra": {
+      "eas": {
+        "projectId": "69c93f90-e1c6-494e-8e71-aada2848f1b1"
+      }
+    },
+    "android": {
+      "package": "com.nersdev.server"
+    }
+  }
+}
